@@ -2,200 +2,553 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Traitors: Game Night</title>
-  <link rel="stylesheet" href="/styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>The Castle Archives</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Crimson Text', Georgia, serif;
+      background: #1A1A1A;
+      color: #E8E0D0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    h1 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #C9A94E;
+      text-align: center;
+      font-size: 1.8em;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #722F37;
+      font-style: italic;
+      font-size: 1.1em;
+      margin-bottom: 24px;
+    }
+
+    /* ---- JOIN SCREEN ---- */
+    #join-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 70vh;
+    }
+
+    #join-screen input {
+      font-family: 'Crimson Text', Georgia, serif;
+      font-size: 1.2em;
+      padding: 14px 20px;
+      border: 2px solid #C9A94E;
+      background: #2A2A2A;
+      color: #E8E0D0;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 300px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    #join-screen input::placeholder { color: #666; }
+
+    .btn {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 1em;
+      padding: 14px 40px;
+      border: 2px solid #C9A94E;
+      background: #722F37;
+      color: #C9A94E;
+      border-radius: 8px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+
+    .btn:active { background: #8B3A44; transform: scale(0.97); }
+
+    /* ---- GAME SCREEN ---- */
+    #game-screen { display: none; }
+
+    .instructions {
+      text-align: center;
+      font-size: 0.95em;
+      color: #999;
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    .fact-card {
+      background: #2A2A2A;
+      border: 1px solid #3A3A3A;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      transition: all 0.2s;
+    }
+
+    .fact-card.selected {
+      border-color: #C9A94E;
+      box-shadow: 0 0 12px rgba(201, 169, 78, 0.15);
+    }
+
+    .fact-card.matched {
+      border-color: #C9A94E;
+      background: #2F2A1A;
+    }
+
+    .fact-text {
+      font-size: 1.05em;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      color: #E8E0D0;
+    }
+
+    .fact-number {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #C9A94E;
+      font-size: 0.85em;
+      margin-bottom: 6px;
+    }
+
+    .person-select {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .person-select .chosen-name {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #C9A94E;
+      font-size: 0.95em;
+      flex: 1;
+    }
+
+    .person-select .chosen-name.empty {
+      color: #666;
+      font-family: 'Crimson Text', Georgia, serif;
+      font-style: italic;
+    }
+
+    .change-btn {
+      font-family: 'Crimson Text', Georgia, serif;
+      font-size: 0.85em;
+      padding: 6px 14px;
+      border: 1px solid #555;
+      background: transparent;
+      color: #999;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .change-btn:active { background: #333; }
+
+    /* Person picker modal */
+    #person-picker {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .picker-content {
+      max-width: 400px;
+      margin: 60px auto 40px;
+      padding: 20px 16px;
+    }
+
+    .picker-title {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #C9A94E;
+      text-align: center;
+      font-size: 1.1em;
+      margin-bottom: 16px;
+    }
+
+    .picker-person {
+      padding: 14px 18px;
+      border: 1px solid #3A3A3A;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 1.05em;
+      color: #E8E0D0;
+      transition: all 0.15s;
+    }
+
+    .picker-person:active { background: #722F37; border-color: #C9A94E; }
+
+    .picker-person.already-used {
+      color: #555;
+      border-color: #2A2A2A;
+      text-decoration: line-through;
+    }
+
+    .picker-cancel {
+      display: block;
+      margin: 20px auto 0;
+      font-family: 'Crimson Text', Georgia, serif;
+      font-size: 1em;
+      padding: 12px 30px;
+      border: 1px solid #555;
+      background: transparent;
+      color: #999;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .submit-area {
+      text-align: center;
+      margin: 24px 0 40px;
+    }
+
+    .submit-btn {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 1.1em;
+      padding: 16px 50px;
+      border: 2px solid #C9A94E;
+      background: #722F37;
+      color: #C9A94E;
+      border-radius: 10px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .submit-btn:active:not(:disabled) { background: #8B3A44; transform: scale(0.97); }
+
+    .feedback {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 1.1em;
+      min-height: 30px;
+    }
+
+    .feedback.error { color: #D44; }
+    .feedback.success { color: #C9A94E; }
+
+    /* ---- DONE SCREEN ---- */
+    #done-screen {
+      display: none;
+      text-align: center;
+      padding-top: 60px;
+    }
+
+    #done-screen h2 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #C9A94E;
+      font-size: 1.6em;
+      margin-bottom: 10px;
+    }
+
+    #done-screen p {
+      color: #999;
+      font-size: 1.1em;
+      margin-bottom: 30px;
+    }
+
+    /* ---- LEADERBOARD ---- */
+    .leaderboard {
+      margin-top: 30px;
+      border-top: 1px solid #333;
+      padding-top: 20px;
+    }
+
+    .leaderboard h3 {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #C9A94E;
+      text-align: center;
+      font-size: 1.1em;
+      margin-bottom: 14px;
+      letter-spacing: 1px;
+    }
+
+    .lb-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid #2A2A2A;
+    }
+
+    .lb-rank {
+      font-family: 'Cinzel', Georgia, serif;
+      color: #C9A94E;
+      width: 30px;
+      font-size: 1.1em;
+    }
+
+    .lb-name { flex: 1; color: #E8E0D0; font-size: 1.05em; }
+
+    .lb-time { color: #999; font-size: 0.95em; }
+
+    .lb-empty {
+      text-align: center;
+      color: #555;
+      font-style: italic;
+      padding: 20px;
+    }
+
+    .divider {
+      text-align: center;
+      color: #C9A94E;
+      margin: 20px 0;
+      letter-spacing: 4px;
+    }
+  </style>
 </head>
 <body>
   <div class="container">
+    <h1>THE CASTLE ARCHIVES</h1>
+    <div class="subtitle">The Traitors: Family Game Night</div>
 
     <!-- PASSWORD SCREEN -->
-    <div id="password-screen" class="landing">
-      <div class="crest" style="font-size:48px;margin-bottom:8px;">&#x1F3F0;</div>
-      <h1>The Traitors</h1>
-      <p class="subtitle">Game Night</p>
-      <div class="divider"></div>
-      <div class="input-group">
-        <label for="game-password">Game Password</label>
-        <input type="password" id="game-password" placeholder="Enter the password&hellip;" autocomplete="off">
+    <div id="password-screen">
+      <div style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        <p style="color: #999; font-style: italic; margin-bottom: 20px; text-align: center;">To enter the archives, you must speak the passphrase.</p>
+        <input type="text" id="password-input" placeholder="Enter the passphrase..." autocomplete="off" style="font-family: 'Crimson Text', Georgia, serif; font-size: 1.2em; padding: 14px 20px; border: 2px solid #C9A94E; background: #2A2A2A; color: #E8E0D0; border-radius: 8px; width: 100%; max-width: 300px; text-align: center; margin-bottom: 16px;">
+        <div id="password-error" style="color: #D44; font-size: 0.95em; margin-bottom: 12px; min-height: 20px;"></div>
+        <button class="btn" onclick="checkPassword()">Enter</button>
       </div>
-      <div class="feedback" id="password-feedback"></div>
-      <button class="btn" id="password-btn">Enter the Castle</button>
     </div>
 
-    <!-- LANDING SCREEN -->
-    <div id="landing" class="landing" style="display:none;">
-      <div class="crest">&#x1F3F0;</div>
-      <h1>The Traitors</h1>
-      <p class="subtitle">Game Night</p>
-      <div class="divider"></div>
-      <p class="flavor-text">
-        You have been summoned to the castle. Prove your loyalty&mdash;answer all thirteen questions to survive the round table.
-      </p>
-      <div class="input-group">
-        <label for="player-name">Enter Your Name</label>
-        <input type="text" id="player-name" placeholder="Player or team name&hellip;" autocomplete="off">
-      </div>
-      <button class="btn" id="start-btn">Begin the Game</button>
+    <!-- JOIN SCREEN -->
+    <div id="join-screen" style="display: none;">
+      <input type="text" id="name-input" placeholder="Enter your name" autocomplete="off">
+      <button class="btn" onclick="joinGame()">Enter the Archives</button>
     </div>
 
-    <!-- QUESTION SCREEN -->
-    <div id="question-screen" class="question-page" style="display:none;">
-      <div class="progress-bar-container">
-        <div class="progress-label">Question <span id="q-current">1</span> of <span id="q-total">13</span></div>
-        <div class="progress-bar">
-          <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
-        </div>
-      </div>
-      <div class="question-number" id="q-number">Question I</div>
-      <div class="question-text" id="q-text"></div>
-      <div class="answer-section">
+    <!-- GAME SCREEN -->
+    <div id="game-screen">
+      <p class="instructions">Match each fact to the person it belongs to. You must get all 13 correct to finish. Tap a fact to assign a name.</p>
+      <div id="facts-list"></div>
+      <div class="submit-area">
+        <button class="submit-btn" id="submit-btn" disabled onclick="submitAnswers()">Submit All</button>
         <div class="feedback" id="feedback"></div>
-        <input type="text" id="answer-input" placeholder="Your answer&hellip;" autocomplete="off">
-        <button class="btn" id="submit-btn">Submit</button>
+      </div>
+      <div class="leaderboard" id="game-leaderboard">
+        <h3>&#x1F3C6; Leaderboard</h3>
+        <div id="game-lb-list"></div>
       </div>
     </div>
 
-    <!-- FINISHED SCREEN -->
-    <div id="finished-screen" class="finished-page" style="display:none;">
-      <div class="trophy">&#x1F3C6;</div>
-      <h2>You Survived!</h2>
-      <p class="completion-time">Your time</p>
-      <div class="time-value" id="finish-time">0:00</div>
-      <div class="divider" style="margin-bottom:20px;"></div>
-      <p class="message">
-        The round table has judged you worthy.<br>
-        Your name has been added to the shield.
-      </p>
+    <!-- DONE SCREEN -->
+    <div id="done-screen">
+      <h2>Archives Complete</h2>
+      <p id="done-message">You matched them all.</p>
+      <div class="divider">&#x2014;&#x2014;&#x2014; &#x2666; &#x2014;&#x2014;&#x2014;</div>
+      <div class="leaderboard">
+        <h3>&#x1F3C6; Leaderboard</h3>
+        <div id="done-lb-list"></div>
+      </div>
     </div>
-
   </div>
 
+  <!-- PERSON PICKER MODAL -->
+  <div id="person-picker">
+    <div class="picker-content">
+      <div class="picker-title">Who does this belong to?</div>
+      <div id="picker-list"></div>
+      <button class="picker-cancel" onclick="closePicker()">Cancel</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
   <script>
-    const romanNumerals = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII'];
-    let playerId = null;
-    let verifiedPassword = null;
+    const socket = io();
+    let playerName = "";
+    let gameFacts = [];
+    let people = [];
+    let assignments = {}; // factOriginalIndex -> personName
+    let activeFact = null;
 
-    const passwordScreen = document.getElementById('password-screen');
-    const landingEl = document.getElementById('landing');
-    const questionEl = document.getElementById('question-screen');
-    const finishedEl = document.getElementById('finished-screen');
-    const passwordInput = document.getElementById('game-password');
-    const passwordBtn = document.getElementById('password-btn');
-    const passwordFeedback = document.getElementById('password-feedback');
-    const nameInput = document.getElementById('player-name');
-    const startBtn = document.getElementById('start-btn');
-    const answerInput = document.getElementById('answer-input');
-    const submitBtn = document.getElementById('submit-btn');
-    const feedbackEl = document.getElementById('feedback');
-
-    function formatTime(ms) {
-      const totalSec = Math.floor(ms / 1000);
-      const min = Math.floor(totalSec / 60);
-      const sec = totalSec % 60;
-      return min + ':' + String(sec).padStart(2, '0');
+    function checkPassword() {
+      const input = document.getElementById("password-input");
+      const passphrase = input.value.trim().toLowerCase();
+      if (passphrase === "there will be a murder") {
+        document.getElementById("password-screen").style.display = "none";
+        document.getElementById("join-screen").style.display = "flex";
+      } else {
+        document.getElementById("password-error").textContent = "Wrong passphrase. Try again.";
+        input.value = "";
+      }
     }
 
-    function showScreen(screen) {
-      passwordScreen.style.display = 'none';
-      landingEl.style.display = 'none';
-      questionEl.style.display = 'none';
-      finishedEl.style.display = 'none';
-      screen.style.display = '';
-    }
-
-    function displayQuestion(data) {
-      document.getElementById('q-current').textContent = data.current;
-      document.getElementById('q-total').textContent = data.total;
-      document.getElementById('q-number').textContent = 'Question ' + (romanNumerals[data.current - 1] || data.current);
-      document.getElementById('q-text').textContent = data.question;
-      document.getElementById('progress-fill').style.width = ((data.current - 1) / data.total * 100) + '%';
-      feedbackEl.innerHTML = '';
-      answerInput.value = '';
-      answerInput.focus();
-    }
-
-    // Step 1: Verify password (client-side check — server will re-verify on register)
-    passwordBtn.addEventListener('click', () => {
-      const pw = passwordInput.value;
-      if (!pw.trim()) { passwordInput.focus(); return; }
-      verifiedPassword = pw;
-      passwordFeedback.innerHTML = '';
-      showScreen(landingEl);
-      nameInput.focus();
+    document.getElementById("password-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkPassword();
     });
 
-    passwordInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') passwordBtn.click();
+    function joinGame() {
+      const input = document.getElementById("name-input");
+      playerName = input.value.trim();
+      if (!playerName) return;
+
+      socket.emit("join", playerName);
+
+      // Fetch game data
+      fetch("/api/game")
+        .then((r) => r.json())
+        .then((data) => {
+          gameFacts = data.facts;
+          people = data.people;
+          renderGame();
+          document.getElementById("join-screen").style.display = "none";
+          document.getElementById("game-screen").style.display = "block";
+        });
+    }
+
+    document.getElementById("name-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") joinGame();
     });
 
-    // Step 2: Register player (server verifies password here)
-    startBtn.addEventListener('click', async () => {
-      const name = nameInput.value.trim();
-      if (!name) { nameInput.focus(); return; }
+    function renderGame() {
+      const list = document.getElementById("facts-list");
+      list.innerHTML = "";
 
-      startBtn.disabled = true;
-      const res = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, password: verifiedPassword })
+      gameFacts.forEach((f, displayIdx) => {
+        const card = document.createElement("div");
+        card.className = "fact-card" + (assignments[f.originalIndex] ? " matched" : "");
+        card.id = "fact-" + f.originalIndex;
+
+        const assigned = assignments[f.originalIndex];
+
+        card.innerHTML = `
+          <div class="fact-number">Fact #${displayIdx + 1}</div>
+          <div class="fact-text">"${f.fact}"</div>
+          <div class="person-select">
+            <span class="chosen-name ${assigned ? '' : 'empty'}">${assigned || 'Tap to assign...'}</span>
+            <button class="change-btn" onclick="openPicker(${f.originalIndex})">${assigned ? 'Change' : 'Pick'}</button>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (e.target.classList.contains("change-btn")) return;
+          openPicker(f.originalIndex);
+        });
+
+        list.appendChild(card);
       });
-      const data = await res.json();
 
-      if (res.status === 401) {
-        // Password was wrong — send them back to password screen
-        showScreen(passwordScreen);
-        passwordFeedback.innerHTML = '<span class="wrong">Wrong password&mdash;try again.</span>';
-        passwordInput.value = '';
-        passwordInput.focus();
-        startBtn.disabled = false;
+      updateSubmitButton();
+    }
+
+    function openPicker(factIndex) {
+      activeFact = factIndex;
+      const picker = document.getElementById("person-picker");
+      const pickerList = document.getElementById("picker-list");
+
+      // Which people are already assigned (excluding current fact)
+      const usedPeople = new Set();
+      for (const [fi, person] of Object.entries(assignments)) {
+        if (parseInt(fi) !== factIndex) usedPeople.add(person);
+      }
+
+      pickerList.innerHTML = "";
+      people.forEach((person) => {
+        const div = document.createElement("div");
+        const isUsed = usedPeople.has(person);
+        div.className = "picker-person" + (isUsed ? " already-used" : "");
+        div.textContent = person;
+
+        if (!isUsed) {
+          div.addEventListener("click", () => {
+            assignments[factIndex] = person;
+            closePicker();
+            renderGame();
+          });
+        }
+
+        pickerList.appendChild(div);
+      });
+
+      picker.style.display = "block";
+    }
+
+    function closePicker() {
+      document.getElementById("person-picker").style.display = "none";
+      activeFact = null;
+    }
+
+    function updateSubmitButton() {
+      const btn = document.getElementById("submit-btn");
+      const allAssigned = gameFacts.every((f) => assignments[f.originalIndex]);
+      btn.disabled = !allAssigned;
+    }
+
+    function submitAnswers() {
+      const answerMap = {};
+      for (const f of gameFacts) {
+        answerMap[f.originalIndex] = assignments[f.originalIndex];
+      }
+      socket.emit("submit", { answers: answerMap });
+    }
+
+    socket.on("result", (data) => {
+      const feedback = document.getElementById("feedback");
+      if (data.success) {
+        document.getElementById("game-screen").style.display = "none";
+        document.getElementById("done-screen").style.display = "block";
+      } else {
+        feedback.className = "feedback error";
+        feedback.textContent = `${data.wrong} of 13 are wrong. Try again!`;
+        // Shake the submit button
+        const btn = document.getElementById("submit-btn");
+        btn.style.transform = "translateX(-5px)";
+        setTimeout(() => btn.style.transform = "translateX(5px)", 100);
+        setTimeout(() => btn.style.transform = "", 200);
+      }
+    });
+
+    socket.on("leaderboard", (lb) => {
+      renderLeaderboard("game-lb-list", lb);
+      renderLeaderboard("done-lb-list", lb);
+    });
+
+    function renderLeaderboard(elementId, lb) {
+      const el = document.getElementById(elementId);
+      if (lb.length === 0) {
+        el.innerHTML = '<div class="lb-empty">No one has finished yet...</div>';
         return;
       }
-
-      playerId = data.playerId;
-      const qRes = await fetch('/api/question/' + playerId);
-      const qData = await qRes.json();
-      displayQuestion(qData);
-      showScreen(questionEl);
-    });
-
-    nameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') startBtn.click();
-    });
-
-    // Submit answer
-    async function submitAnswer() {
-      const answer = answerInput.value.trim();
-      if (!answer) { answerInput.focus(); return; }
-
-      submitBtn.disabled = true;
-      const res = await fetch('/api/answer/' + playerId, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answer })
-      });
-      const data = await res.json();
-      submitBtn.disabled = false;
-
-      if (data.correct) {
-        if (data.finished) {
-          document.getElementById('finish-time').textContent = formatTime(data.time);
-          showScreen(finishedEl);
-        } else {
-          displayQuestion(data.next);
-        }
-      } else {
-        const hintText = data.hint ? ' ' + data.hint : '';
-        feedbackEl.innerHTML = '<span class="wrong">Not quite&mdash;try again.' + (data.hint ? '<br><em style="font-size:0.85rem;opacity:0.85">' + data.hint + '</em>' : '') + '</span>';
-        answerInput.value = '';
-        answerInput.focus();
-      }
+      el.innerHTML = lb
+        .map(
+          (entry, i) => `
+        <div class="lb-entry">
+          <span class="lb-rank">${i + 1}.</span>
+          <span class="lb-name">${entry.name}</span>
+          <span class="lb-time">${formatTime(entry.time)}</span>
+        </div>
+      `
+        )
+        .join("");
     }
 
-    submitBtn.addEventListener('click', submitAnswer);
-    answerInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submitAnswer();
-    });
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
   </script>
 </body>
 </html>
