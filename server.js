@@ -1,141 +1,144 @@
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-const path = require('path');
-const fs = require('fs');
+const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
+const path = require("path");
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, "public")));
 
-// Load questions from JSON file
-const questions = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf-8'));
+// Leaderboard: array of { name, time } in finish order
+const leaderboard = [];
 
-const GAME_PASSWORD = 'Luca Puca Shell';
+// Track connected players
+const players = {};
 
-// In-memory storage
-const players = {}; // { id: { name, startTime, currentQuestion, finished, finishTime } }
-const leaderboard = []; // [{ name, time }] sorted by time
+io.on("connection", (socket) => {
+  console.log("Player connected:", socket.id);
 
-// Normalize answer: lowercase, strip spaces
-function normalize(str) {
-  return str.toLowerCase().replace(/\s+/g, '');
-}
+  socket.on("join", (name) => {
+    players[socket.id] = { name, joinedAt: Date.now() };
+    console.log(`${name} joined the game`);
+    // Send current leaderboard to the new player
+    socket.emit("leaderboard", leaderboard);
+  });
 
-// API: Register a player
-app.post('/api/register', (req, res) => {
-  const { name, password } = req.body;
-  if (!name || !name.trim()) {
-    return res.status(400).json({ error: 'Name is required' });
-  }
-  if (!password || normalize(password) !== normalize(GAME_PASSWORD)) {
-    return res.status(401).json({ error: 'Wrong password' });
-  }
+  socket.on("submit", (data) => {
+    const player = players[socket.id];
+    if (!player) return;
 
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  players[id] = {
-    name: name.trim(),
-    startTime: Date.now(),
-    currentQuestion: 0,
-    finished: false,
-    finishTime: null
-  };
+    // data.answers is an object: { factIndex: personName }
+    const facts = getFacts();
+    let correct = 0;
+    for (let i = 0; i < facts.length; i++) {
+      if (data.answers[i] === facts[i].person) {
+        correct++;
+      }
+    }
 
-  res.json({ playerId: id, totalQuestions: questions.length });
-});
+    if (correct === facts.length) {
+      // Check if already on leaderboard
+      const alreadyFinished = leaderboard.some(
+        (entry) => entry.name === player.name
+      );
+      if (!alreadyFinished) {
+        const elapsed = Math.round((Date.now() - player.joinedAt) / 1000);
+        leaderboard.push({ name: player.name, time: elapsed });
+        // Broadcast updated leaderboard to everyone
+        io.emit("leaderboard", leaderboard);
+      }
+      socket.emit("result", { success: true, correct, total: facts.length });
+    } else {
+      socket.emit("result", {
+        success: false,
+        correct,
+        total: facts.length,
+        wrong: facts.length - correct,
+      });
+    }
+  });
 
-// API: Get current question for a player
-app.get('/api/question/:playerId', (req, res) => {
-  const player = players[req.params.playerId];
-  if (!player) return res.status(404).json({ error: 'Player not found' });
-  if (player.finished) return res.json({ finished: true, time: player.finishTime });
-
-  const q = questions[player.currentQuestion];
-  res.json({
-    number: q.number,
-    question: q.question,
-    current: player.currentQuestion + 1,
-    total: questions.length
+  socket.on("disconnect", () => {
+    const player = players[socket.id];
+    if (player) {
+      console.log(`${player.name} disconnected`);
+      delete players[socket.id];
+    }
   });
 });
 
-// API: Submit an answer
-app.post('/api/answer/:playerId', (req, res) => {
-  const player = players[req.params.playerId];
-  if (!player) return res.status(404).json({ error: 'Player not found' });
-  if (player.finished) return res.json({ finished: true, time: player.finishTime });
+function getFacts() {
+  return [
+    { person: "Sue Aber", fact: "I discovered that I could swim." },
+    {
+      person: "Lauren Gervasio",
+      fact: "My 5th grade teacher\u2019s name was Mrs. Reese.",
+    },
+    { person: "Lexi Gervasio", fact: "I had a crush on Ben Dichira." },
+    {
+      person: "Katherine LiBrizzi",
+      fact: "I dropped my drawls and peed in the front yard once because I got dared.",
+    },
+    {
+      person: "Johnathan Edward Schlief",
+      fact: "I got smacked in the face with a golf club and had to get stitches right next to my eye.",
+    },
+    {
+      person: "Jen LiBrizzi",
+      fact: "I watched one of my babies graduate!",
+    },
+    {
+      person: "Linda Aber",
+      fact: "I\u2019m proud of growing my ability to listen intently.",
+    },
+    {
+      person: "Nicole Gervasio",
+      fact: "My favorite snack was a lunchable brownie set.",
+    },
+    {
+      person: "Vince LiBrizzi",
+      fact: "I\u2019m looking forward to getting closer to retirement and getting a Lexus.",
+    },
+    { person: "Manuel Vera", fact: "I loved The Wiggles." },
+    {
+      person: "Elissa LiBrizzi",
+      fact: "I was very proud of my dinosaur costume I made for the book parade at school.",
+    },
+    {
+      person: "Gerry Aber",
+      fact: "I got my first of three Big Wheels.",
+    },
+    {
+      person: "Christopher Gervasio",
+      fact: "I successfully learned how to feed a new human.",
+    },
+  ];
+}
 
-  const { answer } = req.body;
-  if (!answer) return res.status(400).json({ error: 'Answer is required' });
+// API endpoint to get facts (without answers) and people list
+app.get("/api/game", (req, res) => {
+  const facts = getFacts();
+  // Send shuffled facts and shuffled people separately
+  const shuffledFacts = [...facts]
+    .sort(() => Math.random() - 0.5)
+    .map((f, i) => ({ index: i, fact: f.fact, originalIndex: facts.indexOf(f) }));
+  const people = [...new Set(facts.map((f) => f.person))].sort(
+    () => Math.random() - 0.5
+  );
 
-  const correctAnswer = questions[player.currentQuestion].answer;
-  const accepted = Array.isArray(correctAnswer) ? correctAnswer : [correctAnswer];
-  const isCorrect = accepted.some(a => normalize(answer) === normalize(a));
+  // Map so client knows fact indices but not answers
+  const clientFacts = shuffledFacts.map((f) => ({
+    displayIndex: f.index,
+    fact: f.fact,
+    originalIndex: f.originalIndex,
+  }));
 
-  if (isCorrect) {
-    player.currentQuestion++;
-
-    if (player.currentQuestion >= questions.length) {
-      player.finished = true;
-      const elapsed = Date.now() - player.startTime;
-      player.finishTime = elapsed;
-
-      leaderboard.push({ name: player.name, time: elapsed });
-      leaderboard.sort((a, b) => a.time - b.time);
-
-      // Notify all leaderboard viewers
-      io.emit('leaderboard-update', leaderboard);
-
-      return res.json({ correct: true, finished: true, time: elapsed });
-    }
-
-    const nextQ = questions[player.currentQuestion];
-    return res.json({
-      correct: true,
-      finished: false,
-      next: {
-        number: nextQ.number,
-        question: nextQ.question,
-        current: player.currentQuestion + 1,
-        total: questions.length
-      }
-    });
-  }
-
-  const hint = questions[player.currentQuestion].hint || null;
-  res.json({ correct: false, hint });
-});
-
-// Serve leaderboard page
-app.get('/leaderboard', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'leaderboard.html'));
-});
-
-// API: Clear leaderboard (admin)
-app.post('/api/admin/clear', (req, res) => {
-  const { password } = req.body;
-  if (!password || normalize(password) !== normalize(GAME_PASSWORD)) {
-    return res.status(401).json({ error: 'Wrong password' });
-  }
-  leaderboard.length = 0;
-  io.emit('leaderboard-update', leaderboard);
-  res.json({ success: true });
-});
-
-// API: Get leaderboard
-app.get('/api/leaderboard', (req, res) => {
-  res.json(leaderboard);
-});
-
-// Socket.io for real-time leaderboard
-io.on('connection', (socket) => {
-  socket.emit('leaderboard-update', leaderboard);
+  res.json({ facts: clientFacts, people });
 });
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`The Traitors: Game Night is running on port ${PORT}`);
+  console.log(`Castle Archives running on port ${PORT}`);
 });
