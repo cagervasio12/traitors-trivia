@@ -465,6 +465,23 @@
       }
 
       pickerList.innerHTML = "";
+
+      // Add "Clear Selection" option if this fact currently has an assignment
+      if (assignments[factIndex]) {
+        const clearDiv = document.createElement("div");
+        clearDiv.className = "picker-person";
+        clearDiv.style.color = "#D44";
+        clearDiv.style.borderColor = "#D44";
+        clearDiv.style.fontStyle = "italic";
+        clearDiv.textContent = "✕  Clear Selection";
+        clearDiv.addEventListener("click", () => {
+          delete assignments[factIndex];
+          closePicker();
+          renderGame();
+        });
+        pickerList.appendChild(clearDiv);
+      }
+
       people.forEach((person) => {
         const div = document.createElement("div");
         const isUsed = usedPeople.has(person);
